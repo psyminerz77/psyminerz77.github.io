@@ -238,11 +238,11 @@
     state.raf = requestAnimationFrame(loop);
   }
 
-  // Trigger: click the logo three times, or press C
-  var brand = document.querySelector(".brand");
+  // Trigger: click the profile picture three times, or press C
+  var profile = document.getElementById("profile-pic");
   var clickTimes = [];
-  if (brand) {
-    brand.addEventListener("click", function (event) {
+  if (profile) {
+    profile.addEventListener("click", function (event) {
       var now = Date.now();
       clickTimes.push(now);
       clickTimes = clickTimes.filter(function (t) { return now - t < 1600; });
@@ -257,6 +257,113 @@
   if (closeBtn) closeBtn.addEventListener("click", closeGame);
   if (canvas) canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); jump(); });
   if (overlay) overlay.addEventListener("pointerdown", function (e) { if (e.target === overlay) closeGame(); });
+
+  // ---- Liquid cat cursor, ripples and meows ----
+  var finePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cursorEl = null;
+  var audioCtx = null;
+  var lastTrail = 0;
+
+  function meow() {
+    try {
+      var Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      audioCtx = audioCtx || new Audio();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime;
+      var base = 540 + Math.random() * 150;
+
+      var filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1050;
+      filter.Q.value = 3.5;
+
+      var gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+
+      var o1 = audioCtx.createOscillator();
+      o1.type = "sawtooth";
+      o1.frequency.setValueAtTime(base, t);
+      o1.frequency.exponentialRampToValueAtTime(base * 1.5, t + 0.12);
+      o1.frequency.exponentialRampToValueAtTime(base * 0.72, t + 0.35);
+
+      var o2 = audioCtx.createOscillator();
+      o2.type = "sine";
+      o2.frequency.setValueAtTime(base * 2, t);
+      o2.frequency.exponentialRampToValueAtTime(base * 1.35, t + 0.35);
+
+      o1.connect(filter);
+      o2.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      o1.start(t);
+      o2.start(t);
+      o1.stop(t + 0.38);
+      o2.stop(t + 0.38);
+    } catch (e) {}
+  }
+
+  function spawnRipple(x, y, parent) {
+    var r = document.createElement("span");
+    r.className = "ripple";
+    var box = parent.getBoundingClientRect();
+    r.style.left = (x - box.left) + "px";
+    r.style.top = (y - box.top) + "px";
+    parent.appendChild(r);
+    window.setTimeout(function () {
+      if (r.parentNode) r.parentNode.removeChild(r);
+    }, 720);
+  }
+
+  var glassTargets = document.querySelectorAll(".site-header, .eyebrow, .btn-ghost, .skill-card, .link-card, .hero-art, .game-window, .profile-pic");
+  Array.prototype.forEach.call(glassTargets, function (el) {
+    el.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      var now = Date.now();
+      if (now - (el._lastRipple || 0) < 110) return;
+      el._lastRipple = now;
+      spawnRipple(e.clientX, e.clientY, el);
+    });
+  });
+
+  if (finePointer && !reduceMotion) {
+    cursorEl = document.createElement("div");
+    cursorEl.className = "cursor-blob";
+    document.body.appendChild(cursorEl);
+
+    window.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      cursorEl.style.left = e.clientX + "px";
+      cursorEl.style.top = e.clientY + "px";
+      var now = Date.now();
+      if (now - lastTrail > 55) {
+        lastTrail = now;
+        var trail = document.createElement("div");
+        trail.className = "cursor-trail";
+        trail.style.left = (e.clientX + (Math.random() - 0.5) * 10) + "px";
+        trail.style.top = (e.clientY + (Math.random() - 0.5) * 10) + "px";
+        document.body.appendChild(trail);
+        window.setTimeout(function () {
+          if (trail.parentNode) trail.parentNode.removeChild(trail);
+        }, 560);
+      }
+    });
+
+    window.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse") return;
+      if (cursorEl) cursorEl.classList.add("is-clicking");
+      meow();
+    });
+    window.addEventListener("pointerup", function (e) {
+      if (e.pointerType !== "mouse") return;
+      if (cursorEl) cursorEl.classList.remove("is-clicking");
+    });
+  } else {
+    window.addEventListener("pointerdown", meow);
+  }
 
   window.addEventListener("keydown", function (e) {
     var key = e.key.toLowerCase();
