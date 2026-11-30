@@ -175,6 +175,7 @@ em { font-style: normal; color: var(--orange); }
 .about-body strong { color: var(--red); }
 .text-link { display: inline-block; margin-top: 12px; color: var(--red); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--orange); }
 .text-link:hover { color: var(--orange); }
+.text-link.inline { display: inline; margin: 0; }
 
 /* Skills */
 .skills { background: var(--cream); }
