@@ -50,6 +50,13 @@
   var bestEl = document.getElementById("game-best");
   var overEl = document.getElementById("game-over");
   var ctx = canvas ? canvas.getContext("2d") : null;
+  if (ctx) ctx.imageSmoothingEnabled = false;
+
+  // CC0 Kenney.nl pixel sprites for the runner
+  var sprites = { red: new Image(), blue: new Image(), cloud: new Image() };
+  sprites.red.src = "assets/game/block-red.png";
+  sprites.blue.src = "assets/game/block-blue.png";
+  sprites.cloud.src = "assets/game/cloud-sprite.png";
 
   var W = 480, H = 160, GROUND = 126;
   var CAT_X = 40, CAT_W = 18, CAT_H = 18;
@@ -140,7 +147,10 @@
     // Obstacles
     if (Math.random() < 0.013 * dt) {
       var h = 12 + Math.floor(Math.random() * 10);
-      state.obstacles.push({ x: W + 10, y: GROUND - h, w: 12 + Math.floor(Math.random() * 10), h: h });
+      state.obstacles.push({
+        x: W + 10, y: GROUND - h, w: 12 + Math.floor(Math.random() * 10), h: h,
+        type: Math.random() < 0.5 ? "red" : "blue"
+      });
     }
     state.obstacles.forEach(function (o) { o.x -= state.speed * dt; });
     state.obstacles = state.obstacles.filter(function (o) { return o.x + o.w > -10; });
@@ -166,64 +176,62 @@
     var x = CAT_X;
     var y = Math.round(state.y);
     var step = state.onGround ? (Math.floor(state.tick / 8) % 2) : 0;
-    ctx.fillStyle = "#001038";
-    // tail
+    ctx.fillStyle = "#1060b0";
     ctx.fillRect(x - 6, y + 8 - step, 7, 4);
-    // body outline
     ctx.fillRect(x, y + 3, CAT_W, 12);
-    // ears
     ctx.fillRect(x + 2, y - 1, 4, 5);
     ctx.fillRect(x + 12, y - 1, 4, 5);
-    ctx.fillStyle = "#e8f0c0";
+    ctx.fillStyle = "#f0e0d8";
     ctx.fillRect(x + 1, y + 4, CAT_W - 2, 10);
     ctx.fillRect(x + 3, y, 2, 3);
     ctx.fillRect(x + 13, y, 2, 3);
     ctx.fillRect(x - 4, y + 9 - step, 5, 2);
-    // eyes + nose
-    ctx.fillStyle = "#808028";
+    ctx.fillStyle = "#d01020";
     ctx.fillRect(x + 5, y + 7, 2, 2);
     ctx.fillRect(x + 11, y + 7, 2, 2);
-    ctx.fillStyle = "#b80000";
+    ctx.fillStyle = "#887870";
     ctx.fillRect(x + 8, y + 10, 2, 2);
-    // legs
-    ctx.fillStyle = "#001038";
+    ctx.fillStyle = "#1060b0";
     ctx.fillRect(x + 3 + step, y + 14, 4, 4);
     ctx.fillRect(x + 11 - step, y + 14, 4, 4);
-    ctx.fillStyle = "#e8f0c0";
+    ctx.fillStyle = "#f0e0d8";
     ctx.fillRect(x + 4 + step, y + 14, 2, 2);
     ctx.fillRect(x + 12 - step, y + 14, 2, 2);
   }
 
   function draw() {
     var sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#0b1c56");
-    sky.addColorStop(1, "#001038");
+    sky.addColorStop(0, "#1060b0");
+    sky.addColorStop(1, "#0b3c70");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = "rgba(232, 240, 192, 0.18)";
     state.clouds.forEach(function (c) {
-      ctx.fillRect(c.x, c.y, 26, 6);
-      ctx.fillRect(c.x + 6, c.y - 4, 14, 6);
+      if (sprites.cloud.complete && sprites.cloud.naturalWidth) {
+        ctx.drawImage(sprites.cloud, Math.round(c.x), c.y, 42, 42);
+      } else {
+        ctx.fillStyle = "rgba(240, 224, 216, 0.25)";
+        ctx.fillRect(c.x, c.y, 26, 6);
+        ctx.fillRect(c.x + 6, c.y - 4, 14, 6);
+      }
     });
 
     // Ground
-    ctx.fillStyle = "#808028";
+    ctx.fillStyle = "#d8c0b0";
     ctx.fillRect(0, GROUND, W, 4);
-    ctx.fillStyle = "#c2a488";
+    ctx.fillStyle = "#1060b0";
     var offset = -(Math.floor(state.tick * state.speed) % 24);
     for (var gx = offset; gx < W; gx += 24) ctx.fillRect(gx, GROUND + 6, 12, 2);
 
-    // Obstacles
+    // Obstacles — Kenney.nl CC0 pixel blocks
     state.obstacles.forEach(function (o) {
-      ctx.fillStyle = "#001038";
-      ctx.fillRect(o.x, o.y, o.w, o.h);
-      ctx.fillStyle = "#808028";
-      ctx.fillRect(o.x + 2, o.y + 2, o.w - 4, o.h - 4);
-      ctx.fillStyle = "#e8f0c0";
-      ctx.fillRect(o.x + 3, o.y + 3, o.w - 6, 2);
-      ctx.fillStyle = "#b80000";
-      ctx.fillRect(o.x + 4, o.y + o.h - 5, o.w - 8, 2);
+      var sprite = o.type === "red" ? sprites.red : sprites.blue;
+      if (sprite.complete && sprite.naturalWidth) {
+        ctx.drawImage(sprite, Math.round(o.x), o.y, o.w, o.h);
+      } else {
+        ctx.fillStyle = o.type === "red" ? "#d01020" : "#1060b0";
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+      }
     });
 
     drawCat();
