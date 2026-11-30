@@ -9,9 +9,9 @@ https://psyminerz77.github.io
 ## Files
 
 - `index.html` — all page content and sections
-- `styles.css` — colours, layout, stickers, responsive rules
-- `script.js` — mobile menu, scroll reveal, sticker tilt
-- `assets/` — sticker images copied from the aesthetic reference folder
+- `styles.css` — palette, frosted-glass surfaces, layout, responsive rules
+- `script.js` — mobile menu, scroll reveal, hidden cat runner
+- `assets/` — local fonts, icons, game sprites, and the profile picture sticker
 
 ## Update the site
 
